@@ -45,6 +45,7 @@ export const STAFF_SETTINGS: SettingsValues = {
   offlineDiscountPercent: null,
   transferEnabled: false,
   transferDetails: null,
+  transferDetailsRehab: null,
 };
 
 const BUSINESS_DATE_FORMAT = new Intl.DateTimeFormat("en-CA", {

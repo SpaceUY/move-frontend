@@ -58,7 +58,7 @@ export async function BookingCheckout({ service, date, slotId }: BookingCheckout
     return unavailable;
   }
 
-  const [booking, offline] = await Promise.all([loadBooking(pickerService, date, slotId), getOfflineOptions()]);
+  const [booking, offline] = await Promise.all([loadBooking(pickerService, date, slotId), getOfflineOptions(pickerService)]);
 
   if (booking === undefined) {
     const retry = bookingCheckoutHrefFor({ service: pickerService, date, slotId });

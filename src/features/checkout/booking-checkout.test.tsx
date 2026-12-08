@@ -78,6 +78,12 @@ describe("BookingCheckout", () => {
     expect(getCheckoutSlotMock).toHaveBeenCalledWith({ service: "rehab", date: "2026-10-21", slotId: "slot-1" });
   });
 
+  it("asks the transfer details of the service being booked", async () => {
+    await BookingCheckout(validParams);
+
+    expect(getOfflineOptionsMock).toHaveBeenCalledWith("rehab");
+  });
+
   it("offers cash and transfer for the booking, and the hold notice only while paying with Mercado Pago", async () => {
     getOfflineOptionsMock.mockResolvedValue({
       discountPercent: null,
