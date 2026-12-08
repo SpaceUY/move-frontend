@@ -31,6 +31,7 @@ const initialValues: SettingsValues = {
   offlineDiscountPercent: null,
   transferEnabled: false,
   transferDetails: null,
+  transferDetailsRehab: null,
 };
 
 const hoursField = () => screen.getByLabelText("Límite para cancelar (horas)");
@@ -331,7 +332,8 @@ describe("SettingsForm", () => {
     const limitField = () => screen.getByLabelText("Máximo de cosas sin pagar") as HTMLInputElement;
     const transferSwitch = () => screen.getByRole("switch", { name: "Aceptar transferencias" });
     const discountSwitch = () => screen.getByRole("switch", { name: "Aplicar descuento" });
-    const detailsField = () => screen.queryByLabelText("Datos para transferir") as HTMLTextAreaElement | null;
+    const detailsField = () => screen.queryByLabelText("Datos para transferir (Gimnasio y Recovery)") as HTMLTextAreaElement | null;
+    const rehabDetailsField = () => screen.queryByLabelText("Datos para transferir (Fisioterapia)") as HTMLTextAreaElement | null;
     const percentField = () => screen.queryByLabelText("Descuento (%)") as HTMLInputElement | null;
     const save = () => userEvent.setup().click(screen.getByRole("button", { name: "Guardar cambios" }));
 
@@ -356,9 +358,50 @@ describe("SettingsForm", () => {
       expect(detailsField()?.getAttribute("rows")).toBe("4");
       expect(
         screen.getByText(
-          "El cliente los ve tal cual al elegir Transferencia. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
+          "El cliente los ve tal cual al elegir Transferencia en Performance o Recovery. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
         ),
       ).toBeDefined();
+    });
+
+    it("shows both transfer boxes under the switch, each with its label and help text", async () => {
+      renderWithSnackbar(<SettingsForm initialValues={initialValues} />);
+
+      await userEvent.setup().click(transferSwitch());
+
+      const transfers = screen.getByRole("group", { name: "Transferencias" });
+      expect(within(transfers).getByLabelText("Datos para transferir (Gimnasio y Recovery)")).toBeDefined();
+      expect(within(transfers).getByLabelText("Datos para transferir (Fisioterapia)")).toBeDefined();
+      expect(rehabDetailsField()?.tagName).toBe("TEXTAREA");
+      expect(screen.getByText("El cliente los ve tal cual al elegir Transferencia en Fisioterapia. Si lo dejás vacío, Fisioterapia solo acepta efectivo.")).toBeDefined();
+    });
+
+    it("saves without errors when only the general box is filled", async () => {
+      updateSettingsMock.mockResolvedValue({
+        ok: true,
+        values: { ...initialValues, transferEnabled: true, transferDetails: "BROU 0001" },
+      });
+      renderWithSnackbar(<SettingsForm initialValues={initialValues} />);
+      const user = userEvent.setup();
+
+      await user.click(transferSwitch());
+      await user.type(detailsField() as HTMLTextAreaElement, "BROU 0001");
+      await save();
+
+      expect(screen.queryByText("Escribí los datos para transferir.")).toBeNull();
+      expect(detailsField()?.getAttribute("aria-invalid")).not.toBe("true");
+      expect(rehabDetailsField()?.getAttribute("aria-invalid")).not.toBe("true");
+      expect(updateSettingsMock).toHaveBeenCalledWith({ transferEnabled: true, transferDetails: "BROU 0001" });
+    });
+
+    it("sends only the Fisioterapia text when that is the only box edited", async () => {
+      const withDetails = { ...initialValues, transferEnabled: true, transferDetails: "BROU 0001" };
+      updateSettingsMock.mockResolvedValue({ ok: true, values: { ...withDetails, transferDetailsRehab: "Itaú 456" } });
+      renderWithSnackbar(<SettingsForm initialValues={withDetails} />);
+
+      await userEvent.setup().type(rehabDetailsField() as HTMLTextAreaElement, "Itaú 456");
+      await save();
+
+      expect(updateSettingsMock).toHaveBeenCalledWith({ transferDetailsRehab: "Itaú 456" });
     });
 
     it("groups each switch with its own field under a group label, as in the mockup", async () => {
@@ -371,7 +414,7 @@ describe("SettingsForm", () => {
 
       const transfers = screen.getByRole("group", { name: "Transferencias" });
       expect(within(transfers).getByRole("switch", { name: "Aceptar transferencias" })).toBeDefined();
-      expect(within(transfers).getByLabelText("Datos para transferir")).toBeDefined();
+      expect(within(transfers).getByLabelText("Datos para transferir (Gimnasio y Recovery)")).toBeDefined();
     });
 
     it("puts the switch above its field", () => {
