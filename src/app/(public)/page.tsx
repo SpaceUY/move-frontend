@@ -10,6 +10,7 @@ import { LocationSection } from "@/features/location";
 import { PlansTeaserSection } from "@/features/plans";
 import { ServicesSection } from "@/features/services";
 import { TeamSection } from "@/features/team";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "MOVE — Performance, Rehab & Recovery",
@@ -33,11 +34,23 @@ export default function HomePage() {
             Entrenamiento y recuperación basados en evidencia. Conocé nuestros servicios, contratá
             tu plan y reservá online — todo desde una misma plataforma.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href={ROUTES.PLANS_PUBLIC} className={buttonVariants({ variant: "primary" })}>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link
+              href={ROUTES.PLANS_PUBLIC}
+              className={cn(buttonVariants({ variant: "primary", fullWidth: true, touchTarget: true }), "sm:w-auto")}
+            >
               Ver planes
             </Link>
-            <Link href={ROUTES.RECOVERY} className={buttonVariants({ variant: "secondary" })}>
+            <Link
+              href={ROUTES.REHAB}
+              className={cn(buttonVariants({ variant: "secondary", fullWidth: true, touchTarget: true }), "sm:w-auto")}
+            >
+              Reservar fisioterapia
+            </Link>
+            <Link
+              href={ROUTES.RECOVERY}
+              className={cn(buttonVariants({ variant: "secondary", fullWidth: true, touchTarget: true }), "sm:w-auto")}
+            >
               Reservar Recovery
             </Link>
           </div>
