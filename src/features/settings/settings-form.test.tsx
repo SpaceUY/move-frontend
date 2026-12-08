@@ -347,6 +347,7 @@ describe("SettingsForm", () => {
       expect(transferSwitch().getAttribute("aria-checked")).toBe("false");
       expect(percentField()).toBeNull();
       expect(detailsField()).toBeNull();
+      expect(rehabDetailsField()).toBeNull();
     });
 
     it("shows the details field as a four-row text area when transfers are turned on", async () => {
@@ -388,8 +389,8 @@ describe("SettingsForm", () => {
       await save();
 
       expect(screen.queryByText("Escribí los datos para transferir.")).toBeNull();
-      expect(detailsField()?.getAttribute("aria-invalid")).not.toBe("true");
-      expect(rehabDetailsField()?.getAttribute("aria-invalid")).not.toBe("true");
+      expect(detailsField()?.getAttribute("aria-invalid")).toBe("false");
+      expect(rehabDetailsField()?.getAttribute("aria-invalid")).toBe("false");
       expect(updateSettingsMock).toHaveBeenCalledWith({ transferEnabled: true, transferDetails: "BROU 0001" });
     });
 
@@ -456,6 +457,7 @@ describe("SettingsForm", () => {
 
       expect(screen.getByText("Escribí los datos para transferir.")).toBeDefined();
       expect(detailsField()?.getAttribute("aria-invalid")).toBe("true");
+      expect(rehabDetailsField()?.getAttribute("aria-invalid")).toBe("false");
       expect(updateSettingsMock).not.toHaveBeenCalled();
     });
 

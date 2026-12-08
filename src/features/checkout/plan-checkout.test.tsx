@@ -215,6 +215,16 @@ describe("PlanCheckout", () => {
     );
   });
 
+  it("does not ask for transfer details when the plan fails to load", async () => {
+    getCheckoutPlanMock.mockRejectedValue(apiFailure);
+    getMySubscriptionsMock.mockResolvedValue(noSubscriptions);
+
+    renderWithSnackbar(await PlanCheckout({ planId: "plan-trimestral" }));
+
+    expect(screen.getByRole("alert").textContent).toContain("No pudimos cargar el plan.");
+    expect(getOfflineOptionsMock).not.toHaveBeenCalled();
+  });
+
   it("offers automatic debit only when the plan allows it", async () => {
     getCheckoutPlanMock.mockResolvedValue({ ...trimestral, autoDebitEnabled: true });
     getMySubscriptionsMock.mockResolvedValue(noSubscriptions);
