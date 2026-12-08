@@ -103,6 +103,24 @@ describe("PlanCheckout", () => {
     expect(screen.getByRole("button", { name: "Pagar con Mercado Pago" })).toBeDefined();
   });
 
+  it("asks the transfer details of the service of the plan", async () => {
+    getCheckoutPlanMock.mockResolvedValue({ ...trimestral, service: "recovery" });
+    getMySubscriptionsMock.mockResolvedValue(noSubscriptions);
+
+    await PlanCheckout({ planId: "plan-trimestral" });
+
+    expect(getOfflineOptionsMock).toHaveBeenCalledWith("recovery");
+  });
+
+  it("does not ask for transfer details when the plan does not exist", async () => {
+    getCheckoutPlanMock.mockResolvedValue(null);
+    getMySubscriptionsMock.mockResolvedValue(noSubscriptions);
+
+    await PlanCheckout({ planId: "missing" });
+
+    expect(getOfflineOptionsMock).not.toHaveBeenCalled();
+  });
+
   it("offers cash and transfer with the discounted total and the cap notice when the API has the options", async () => {
     getCheckoutPlanMock.mockResolvedValue(trimestral);
     getMySubscriptionsMock.mockResolvedValue(noSubscriptions);
