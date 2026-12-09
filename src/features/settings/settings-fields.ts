@@ -146,8 +146,18 @@ export const SETTING_FIELDS: Record<SettingKey, SettingField> = {
     group: "Transferencias",
   },
   transferDetails: {
-    label: "Datos para transferir",
-    description: "El cliente los ve tal cual al elegir Transferencia. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
+    label: "Datos para transferir (Gimnasio y Recovery)",
+    description:
+      "El cliente los ve tal cual al elegir Transferencia en Performance o Recovery. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
+    unit: null,
+    kind: "text",
+    section: "offlinePayments",
+    dependsOn: "transferEnabled",
+  },
+  transferDetailsRehab: {
+    label: "Datos para transferir (Fisioterapia)",
+    description:
+      "El cliente los ve tal cual al elegir Transferencia en Fisioterapia. Si lo dejás vacío, Fisioterapia solo acepta efectivo.",
     unit: null,
     kind: "text",
     section: "offlinePayments",

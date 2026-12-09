@@ -98,6 +98,10 @@ export type DashboardScenario =
 // `offline-paid` signs in a client whose history has a cash payment recorded by the team, with its receipt.
 export type OfflinePaidScenario = "offline-paid";
 
+// `staff-clients-planning` signs in the staff on a client's record that has no planning PDF yet (the staff clients
+// store answers the record itself); `planning` signs in a client with three planning PDFs (see fake-planning.ts).
+export type PlanningScenario = "staff-clients-planning" | "planning";
+
 export type SpecialScenario =
   | "error"
   | "slow"
@@ -113,6 +117,7 @@ export type SpecialScenario =
   | StaffBookingScenario
   | DashboardScenario
   | OfflinePaidScenario
+  | PlanningScenario
   // The API refuses the session: the account was deactivated while it was open.
   | "account-deactivated";
 

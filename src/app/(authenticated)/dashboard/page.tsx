@@ -6,8 +6,8 @@ import { SectionLabel } from "@/components/ui/section-label";
 import { USER_ROLES } from "@/config/constants/user-roles.constants";
 // By path: the checkins index must stay free of server-only code (next/headers).
 import { PendingCheckinSection } from "@/features/checkins/pending-checkin-section";
-import { BookCard } from "@/features/dashboard/book-card";
 import { MonthStatsCard, MonthStatsSkeleton } from "@/features/dashboard/month-stats-card";
+import { MyPlanningSection, MyPlanningSkeleton } from "@/features/planning/my-planning-section";
 import { MySubscriptionsSection, MySubscriptionsSkeleton } from "@/features/subscriptions";
 import { UpcomingBookingsSection, UpcomingBookingsSkeleton } from "@/features/upcoming-bookings";
 import { requireRole } from "@/lib/session";
@@ -55,10 +55,12 @@ export async function DashboardContent() {
           </Suspense>
         </div>
         <aside className="mt-10 space-y-6">
+          <Suspense fallback={<MyPlanningSkeleton />}>
+            <MyPlanningSection />
+          </Suspense>
           <Suspense fallback={<MonthStatsSkeleton />}>
             <MonthStatsCard />
           </Suspense>
-          <BookCard />
         </aside>
       </div>
     </>

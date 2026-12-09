@@ -183,12 +183,15 @@ export function LocationSection({ label }: LocationSectionProps) {
               value={CONTACT.whatsapp.label}
               arrowClassName="text-[#25D366]"
             />
-            <ContactRow
-              href={CONTACT.instagram.href}
-              icon={<InstagramIcon />}
-              label="Instagram"
-              value={CONTACT.instagram.label}
-            />
+            {CONTACT.instagram.map((account) => (
+              <ContactRow
+                key={account.href}
+                href={account.href}
+                icon={<InstagramIcon />}
+                label={account.title}
+                value={account.label}
+              />
+            ))}
           </div>
           <div className="flex h-96 flex-col gap-2 lg:h-auto">
             <div className="min-h-0 flex-1">
