@@ -251,6 +251,33 @@ export interface ReceiptLinkDto {
   expiresAt: string;
 }
 
+// GET /api/v1/staff/clients/:clientId/planning (newest first); the POST answers with one item.
+export interface StaffPlanningFileDto {
+  id: string;
+  title: string | null;
+  description: string | null;
+  createdAt: string;
+  uploadedByName: string | null;
+}
+
+export interface StaffPlanningListDto {
+  items: StaffPlanningFileDto[];
+  /** False when this environment has no file storage: the list still works, uploading does not. */
+  canUpload: boolean;
+}
+
+// GET /api/v1/me/planning (newest first). The link to open one is a ReceiptLinkDto.
+export interface MyPlanningFileDto {
+  id: string;
+  title: string | null;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface MyPlanningListDto {
+  items: MyPlanningFileDto[];
+}
+
 // POST /api/v1/bookings/batch
 export interface BookingsBatchDto {
   booked: BookingResponse[];
