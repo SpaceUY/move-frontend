@@ -20,11 +20,6 @@ vi.mock("@/features/upcoming-bookings", () => ({
   UpcomingBookingsSkeleton: () => <div>upcoming bookings skeleton</div>,
 }));
 
-vi.mock("@/features/planning/my-planning-section", () => ({
-  MyPlanningSection: () => <div>my planning section</div>,
-  MyPlanningSkeleton: () => <div>my planning skeleton</div>,
-}));
-
 vi.mock("@/features/dashboard/month-stats-card", () => ({
   MonthStatsCard: () => <div>Tu mes en MOVE</div>,
   MonthStatsSkeleton: () => <div>month stats skeleton</div>,
@@ -69,10 +64,7 @@ describe("DashboardContent", () => {
       screen.getByText("pending check-in section").compareDocumentPosition(upcoming),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText("Tu mes en MOVE")).toBeDefined();
-    expect(
-      screen.getByText("my planning section").compareDocumentPosition(screen.getByText("Tu mes en MOVE")),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.queryByText("Reservar")).toBeNull();
+    expect(screen.getByText("Reservar")).toBeDefined();
     expect(screen.queryByText("Próximamente")).toBeNull();
   });
 });

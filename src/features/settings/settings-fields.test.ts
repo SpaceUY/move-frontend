@@ -13,14 +13,13 @@ describe("offline payments settings", () => {
     });
   });
 
-  it("lists its six fields in the order the form shows them", () => {
+  it("lists its five fields in the order the form shows them", () => {
     expect(settingKeysOf("offlinePayments")).toEqual([
       "offlineUnpaidLimit",
       "offlineDiscountEnabled",
       "offlineDiscountPercent",
       "transferEnabled",
       "transferDetails",
-      "transferDetailsRehab",
     ]);
   });
 
@@ -41,18 +40,10 @@ describe("offline payments settings", () => {
     });
     expect(SETTING_FIELDS.transferEnabled).toMatchObject({ label: "Aceptar transferencias", kind: "boolean" });
     expect(SETTING_FIELDS.transferDetails).toMatchObject({
-      label: "Datos para transferir (Gimnasio y Recovery)",
+      label: "Datos para transferir",
       description:
-        "El cliente los ve tal cual al elegir Transferencia en Performance o Recovery. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
+        "El cliente los ve tal cual al elegir Transferencia. Poné la cuenta y a qué WhatsApp mandar el comprobante.",
       kind: "text",
-      dependsOn: "transferEnabled",
-    });
-    expect(SETTING_FIELDS.transferDetailsRehab).toMatchObject({
-      label: "Datos para transferir (Fisioterapia)",
-      description:
-        "El cliente los ve tal cual al elegir Transferencia en Fisioterapia. Si lo dejás vacío, Fisioterapia solo acepta efectivo.",
-      kind: "text",
-      section: "offlinePayments",
       dependsOn: "transferEnabled",
     });
   });

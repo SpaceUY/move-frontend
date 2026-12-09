@@ -31,13 +31,9 @@ export async function getCheckoutSlot(input: {
 }
 
 // Without the options the screen only offers Mercado Pago: the API still decides what is allowed.
-// With a service, the transfer details are the ones of that service.
-export async function getOfflineOptions(service?: ServiceType): Promise<OfflineOptionsDto | null> {
-  const path = "/api/v1/checkout/offline-options";
+export async function getOfflineOptions(): Promise<OfflineOptionsDto | null> {
   try {
-    return await parseJsonOrThrow<OfflineOptionsDto>(
-      await apiFetchServer(service ? `${path}?${new URLSearchParams({ service })}` : path),
-    );
+    return await parseJsonOrThrow<OfflineOptionsDto>(await apiFetchServer("/api/v1/checkout/offline-options"));
   } catch {
     return null;
   }

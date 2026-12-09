@@ -16,7 +16,6 @@ import {
 import { createDashboardStore } from "./fake-dashboard";
 import { createFollowupStore } from "./fake-followup";
 import { createOfflineChargesStore, OFFLINE_PAID_SCENARIOS } from "./fake-offline-charges";
-import { createPlanningStore, PLANNING_SCENARIOS } from "./fake-planning";
 import { createStaffClientsStore } from "./fake-staff-clients";
 import { createInboxStore, INBOX_SCENARIOS } from "./fake-inbox";
 import { ACTIVITY_SCENARIOS, createActivityStore } from "./fake-activity";
@@ -77,7 +76,6 @@ type InboxStore = ReturnType<typeof createInboxStore>;
 type BirthdaysStore = ReturnType<typeof createBirthdaysStore>;
 type OfflineChargesStore = ReturnType<typeof createOfflineChargesStore>;
 type DashboardStore = ReturnType<typeof createDashboardStore>;
-type PlanningStore = ReturnType<typeof createPlanningStore>;
 
 function isScenarioName(value: string): value is ScenarioName {
   return Object.hasOwn(SCENARIOS, value);
@@ -133,7 +131,6 @@ async function resolveSubscriptions(
     INBOX_SCENARIOS.includes(scenario) ||
     BIRTHDAY_SCENARIOS.includes(scenario) ||
     OFFLINE_PAID_SCENARIOS.includes(scenario) ||
-    PLANNING_SCENARIOS.includes(scenario) ||
     scenario === "checkin-pending"
   ) {
     return { status: 200, body: SCENARIOS.none };
@@ -206,7 +203,6 @@ async function handle(
   staffClients: StaffClientsStore,
   offlineCharges: OfflineChargesStore,
   dashboard: DashboardStore,
-  planning: PlanningStore,
 ): Promise<void> {
   if (request.method === "OPTIONS") {
     response.writeHead(204, {
@@ -234,9 +230,7 @@ async function handle(
   // `offline-paid`); with any other scenario they only answer the empty list of open charges, or nothing.
   // Then the staff clients: otherwise the follow-up's `readClient` answers GET /staff/clients/:id.
   // Then the follow-up, then the debits: they also answer the one case of POST /checkout/plan that is theirs.
-  // The planning PDFs go before all of them: they only answer their own routes, with their own scenarios.
   const storeResponse =
-    (await planning.handle(request.method ?? "GET", url, scenario, body, owner)) ??
     (await offlineCharges.handle(request.method ?? "GET", url, scenario, body, owner)) ??
     (await dashboard.handle(request.method ?? "GET", url, scenario)) ??
     (await staffClients.handle(request.method ?? "GET", url, scenario, body, owner)) ??
@@ -294,7 +288,6 @@ export function startFakeApi(
   const staffClients = createStaffClientsStore();
   const offlineCharges = createOfflineChargesStore();
   const dashboard = createDashboardStore();
-  const planning = createPlanningStore();
   const server = createServer((request, response) => {
     handle(
       request,
@@ -310,7 +303,6 @@ export function startFakeApi(
       staffClients,
       offlineCharges,
       dashboard,
-      planning,
     ).catch(() => {
       if (!response.headersSent) sendJson(response, webOrigin, 500, INTERNAL);
     });

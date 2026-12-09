@@ -29,6 +29,11 @@ export function createClient(input: NewClientInput): Promise<ClientDetail> {
   return sendJson(CLIENTS_PATH, "POST", input).then(parseJsonOrThrow<ClientDetail>);
 }
 
+/** Phone only: the one field staff can edit on a client's record from the client detail page. */
+export function updateClientPhone(id: string, phone: string): Promise<ClientDetail> {
+  return sendJson(`${CLIENTS_PATH}/${id}`, "PATCH", { phone }).then(parseJsonOrThrow<ClientDetail>);
+}
+
 /** Only the fields in `changes` are sent. */
 export function updateClientProfile(id: string, changes: ClientProfileChanges): Promise<ClientDetail> {
   return sendJson(`${CLIENTS_PATH}/${id}`, "PATCH", changes).then(parseJsonOrThrow<ClientDetail>);

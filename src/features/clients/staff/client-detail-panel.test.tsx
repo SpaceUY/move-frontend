@@ -14,11 +14,13 @@ import {
   getClient,
   getDeactivationPreview,
   reactivateClient,
+  updateClientPhone,
   updateClientProfile,
 } from "./clients-api";
 
 vi.mock("./clients-api", () => ({
   getClient: vi.fn(),
+  updateClientPhone: vi.fn(),
   updateClientProfile: vi.fn(),
   setClientPassword: vi.fn(),
   getDeactivationPreview: vi.fn(),
@@ -34,16 +36,9 @@ vi.mock("@/features/followup", () => ({
   ),
 }));
 
-vi.mock("@/features/planning/staff/client-planning-card", () => ({
-  ClientPlanningCard: ({ clientId, clientName }: { clientId: string; clientName: string }) => (
-    <div data-testid="client-planning">
-      {clientId} · {clientName}
-    </div>
-  ),
-}));
-
 const listOpenChargesMock = vi.mocked(listOpenOfflineCharges);
 const getClientMock = vi.mocked(getClient);
+const updateClientPhoneMock = vi.mocked(updateClientPhone);
 const updateClientProfileMock = vi.mocked(updateClientProfile);
 const previewMock = vi.mocked(getDeactivationPreview);
 const deactivateMock = vi.mocked(deactivateClient);
@@ -232,22 +227,17 @@ describe("ClientDetailPanel", () => {
       "href",
       expect.stringContaining("/staff/schedule/slot-1"),
     );
-    const paymentsLink = screen.getByRole("link", { name: "Ver pagos →" });
-    expect(paymentsLink).toHaveProperty("href", expect.stringContaining("/staff/payments?clientId=c1"));
-    // A secondary button, placed after the phone in the Email / Teléfono row.
-    expect(paymentsLink.className).toContain("border-line");
-    expect(
-      screen.getByRole("link", { name: "+59899123456" }).compareDocumentPosition(paymentsLink) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(screen.queryByText("Última asistencia")).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver pagos →" })).toHaveProperty(
+      "href",
+      expect.stringContaining("/staff/payments?clientId=c1"),
+    );
     expect(screen.getByText("Performance")).toBeDefined();
     expect(screen.getByText("Confirmada")).toBeDefined();
     expect(screen.getAllByText("Presente").length).toBeGreaterThan(0);
     expect((await screen.findByTestId("client-followup")).textContent).toBe("c1 · Ana Gomez");
   });
 
-  it("derives the next upcoming booking", async () => {
+  it("derives the next upcoming booking and the last attendance taken, newest first", async () => {
     // Only `Date` is faked: `findBy*`'s own polling still relies on real timers.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-22T12:00:00.000Z"));
@@ -296,6 +286,8 @@ describe("ClientDetailPanel", () => {
     await screen.findByRole("heading", { level: 1, name: "Ana" });
 
     expect(screen.getByText(/10\/01\/2099 · Rehab/)).toBeDefined();
+    expect(screen.getAllByText("Ausente").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sin aviso")).toBeNull();
   });
 
   it("shows an explicit empty state instead of a bare table when there are no bookings", async () => {
@@ -353,37 +345,6 @@ describe("ClientDetailPanel", () => {
     expect(follow.getAttribute("aria-selected")).toBe("false");
   });
 
-  it("shows the planning card above the follow-up, inside the Seguimiento tab on mobile", async () => {
-    getClientMock.mockResolvedValue({
-      id: "c1",
-      name: "Ana",
-      lastName: "Gomez",
-      email: "ana@move.uy",
-      phone: null,
-      birthDate: null,
-      age: null,
-      clientSince: "2026-01-01T00:00:00.000Z",
-      deactivation: null,
-      plan: null,
-      paymentStatus: null,
-      bookings: [],
-    });
-
-    renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
-    const planning = await screen.findByTestId("client-planning");
-    const followup = screen.getByTestId("client-followup");
-
-    expect(planning.textContent).toBe("c1 · Ana Gomez");
-    expect(planning.compareDocumentPosition(followup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    // Both live in the container the "Seguimiento" tab shows; "Reservas" hides it (below lg).
-    const container = planning.closest(".lg\\:block") as HTMLElement;
-    expect(container.contains(followup)).toBe(true);
-    expect(container.className).not.toContain("hidden");
-    await userEvent.click(screen.getByRole("tab", { name: "Reservas" }));
-    expect(container.className).toContain("hidden");
-  });
-
   it("surfaces an error instead of silently failing", async () => {
     getClientMock.mockRejectedValue(new Error("No se pudo cargar"));
 
@@ -393,26 +354,92 @@ describe("ClientDetailPanel", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ficha de cliente" })).toBeDefined();
   });
 
-  it("shows a placeholder and no edit action for the phone", async () => {
-    getClientMock.mockResolvedValue({
-      id: "c1",
-      name: "Ana",
-      lastName: "Gomez",
-      email: "ana@move.uy",
-      phone: null,
-      birthDate: null,
-      age: null,
-      clientSince: "2026-01-01T00:00:00.000Z",
-      deactivation: null,
-      plan: null,
-      paymentStatus: null,
-      bookings: [],
+  describe("editing the phone", () => {
+    function baseClient(phone: string | null) {
+      return {
+        id: "c1",
+        name: "Ana",
+        lastName: "Gomez",
+        email: "ana@move.uy",
+        phone,
+        birthDate: null,
+        age: null,
+        clientSince: "2026-01-01T00:00:00.000Z",
+        deactivation: null,
+        plan: null,
+        paymentStatus: null,
+        bookings: [],
+      };
+    }
+
+    it("shows a placeholder and an edit action when there is no phone yet", async () => {
+      getClientMock.mockResolvedValue(baseClient(null));
+
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+
+      expect(await screen.findByText("Sin teléfono")).toBeDefined();
+      expect(screen.getByRole("button", { name: "Editar" })).toBeDefined();
     });
 
-    renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+    it("opens the form prefilled with the current phone, and cancel closes it without saving", async () => {
+      getClientMock.mockResolvedValue(baseClient("+59899123456"));
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+      await screen.findByRole("link", { name: "+59899123456" });
 
-    expect(await screen.findByText("Sin teléfono")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+
+      expect((screen.getByLabelText("Teléfono") as HTMLInputElement).value).toBe("099 123 456");
+      expect(screen.getByRole("button", { name: "Elegir país" }).textContent).toContain("+598");
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+      expect(screen.queryByLabelText("Teléfono")).toBeNull();
+      expect(updateClientPhoneMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid phone without calling the API", async () => {
+      getClientMock.mockResolvedValue(baseClient(null));
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+      await screen.findByText("Sin teléfono");
+
+      await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+      await userEvent.type(screen.getByLabelText("Teléfono"), "no es un telefono");
+      await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+      expect((await screen.findByRole("alert")).textContent).toBe("Ingresá un teléfono válido.");
+      expect(updateClientPhoneMock).not.toHaveBeenCalled();
+    });
+
+    it("saves the phone in E.164 and shows the updated client", async () => {
+      getClientMock.mockResolvedValue(baseClient(null));
+      updateClientPhoneMock.mockResolvedValue(baseClient("+59899123456"));
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+      await screen.findByText("Sin teléfono");
+
+      await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+      await userEvent.type(screen.getByLabelText("Teléfono"), "099 123 456");
+      await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+      expect(updateClientPhoneMock).toHaveBeenCalledWith("c1", "+59899123456");
+      expect(await screen.findByRole("link", { name: "+59899123456" })).toBeDefined();
+      expect(screen.queryByLabelText("Teléfono")).toBeNull();
+    });
+
+    it("shows an error and keeps the form open when saving fails", async () => {
+      getClientMock.mockResolvedValue(baseClient(null));
+      updateClientPhoneMock.mockRejectedValue(new Error("boom"));
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+      await screen.findByText("Sin teléfono");
+
+      await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+      await userEvent.type(screen.getByLabelText("Teléfono"), "099 123 456");
+      await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "No pudimos guardar el teléfono. Probá de nuevo.",
+      );
+      expect(screen.getByLabelText("Teléfono")).toBeDefined();
+    });
   });
 
   describe("age", () => {
@@ -491,6 +518,17 @@ describe("ClientDetailPanel", () => {
       await user.click(screen.getByRole("button", { name: "Guardar" }));
 
       expect(await screen.findByRole("heading", { level: 1, name: "Anita Gomez" })).toBeDefined();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("keeps the inline phone edit", async () => {
+      getClientMock.mockResolvedValue(client);
+      renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+      await screen.findByRole("link", { name: "+59899123456" });
+
+      await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+
+      expect(screen.getByLabelText("Teléfono")).toBeDefined();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });

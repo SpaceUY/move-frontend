@@ -129,13 +129,6 @@ describe("getOfflineOptions", () => {
     expect(apiFetchServerMock).toHaveBeenCalledWith("/api/v1/checkout/offline-options");
   });
 
-  it("asks for the transfer details of the service being paid", async () => {
-    apiFetchServerMock.mockResolvedValue(Response.json(options));
-
-    await expect(getOfflineOptions("rehab")).resolves.toEqual(options);
-    expect(apiFetchServerMock).toHaveBeenCalledWith("/api/v1/checkout/offline-options?service=rehab");
-  });
-
   it("is null when the API fails, so the screen only offers Mercado Pago", async () => {
     apiFetchServerMock.mockResolvedValue(Response.json({ statusCode: 500, code: "X", message: "x" }, { status: 500 }));
     await expect(getOfflineOptions()).resolves.toBeNull();
