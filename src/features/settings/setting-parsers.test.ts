@@ -115,6 +115,16 @@ describe("relationErrors", () => {
     });
   });
 
+  it("lets the Fisioterapia text stay empty while the general one is filled", () => {
+    expect(relationErrors({ transferEnabled: true, transferDetails: "BROU", transferDetailsRehab: null })).toEqual({});
+  });
+
+  it("still asks for the general text when only the Fisioterapia one is filled", () => {
+    expect(relationErrors({ transferEnabled: true, transferDetails: null, transferDetailsRehab: "Itaú" })).toEqual({
+      transferDetails: "Escribí los datos para transferir.",
+    });
+  });
+
   it("lets transfers be on with details, or off without them", () => {
     expect(relationErrors({ transferEnabled: true, transferDetails: "BROU" })).toEqual({});
     expect(relationErrors({ transferEnabled: false, transferDetails: null })).toEqual({});
