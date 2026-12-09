@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { cn } from "@/lib/cn";
 
 import { formatPlanningDate, planningTitle } from "./planning-format";
 
@@ -106,7 +107,8 @@ export function PlanningHistoryDialog({ title, files, onOpen, onClose, renderMen
 
         <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">
           {files.map((file, index) => (
-            <li key={file.id} className="flex items-start gap-4 py-4">
+            // The "···" menu opens below its button and the list scrolls, so the last row needs room for it or it gets cut.
+            <li key={file.id} className={cn("flex items-start gap-4 py-4", renderMenu && "last:pb-14")}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold">{planningTitle(file)}</span>
