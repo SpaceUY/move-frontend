@@ -104,6 +104,15 @@ describe("PlanningHistoryDialog", () => {
     expect(screen.getAllByTestId("row-menu").map((node) => node.textContent)).toEqual(["menu p3", "menu p2"]);
   });
 
+  it("leaves room under the last row for its menu, and only when there is a menu", () => {
+    const { unmount } = renderDialog({ renderMenu: (file) => <span>{`menu ${file.id}`}</span> });
+    expect(screen.getAllByRole("listitem")[1].className).toContain("last:pb-14");
+    unmount();
+
+    renderDialog();
+    expect(screen.getAllByRole("listitem")[1].className).not.toContain("last:pb-14");
+  });
+
   it("has no menu without renderMenu", () => {
     renderDialog();
 
