@@ -56,6 +56,7 @@ const FOLLOWUP_SETTINGS = {
   offlineDiscountPercent: null,
   transferEnabled: false,
   transferDetails: null,
+  transferDetailsRehab: null,
 };
 
 const calendarStatus: CalendarStatus = { configured: true, professionals: [] };

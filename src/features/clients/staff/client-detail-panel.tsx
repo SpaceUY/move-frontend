@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { StaffPageHeader, StaffPageLoading } from "@/components/layout/staff-page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { useSnackbar } from "@/components/ui/snackbar";
 import {
   Table,
   TableBody,
@@ -18,11 +17,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ROUTES } from "@/config/constants/routes.constants";
-import { getPhoneErrorMessage, PhoneInput } from "@/features/auth/phone-input";
-import { toE164Phone } from "@/features/auth/phone";
 import { ClientFollowupSection } from "@/features/followup";
 import { owedSummary, toCollectHref } from "@/features/payments/staff/offline-charge-labels";
 import { listOpenOfflineCharges } from "@/features/payments/staff/offline-charges-api";
+import { ClientPlanningCard } from "@/features/planning/staff/client-planning-card";
 import type {
   AttendanceStatus,
   ClientBooking,
@@ -37,9 +35,9 @@ import { BookForClientLink } from "./book-for-client-link";
 import { ClientAccountActions } from "./client-account-actions";
 import { formatClientDate } from "./client-dates";
 import { DeactivationBanner } from "./deactivation-banner";
-import { getClient, updateClientPhone } from "./clients-api";
+import { getClient } from "./clients-api";
 
-const SAVE_PHONE_FAILED_MESSAGE = "No pudimos guardar el teléfono. Probá de nuevo.";
+const PAYMENTS_LINK_CLASS = buttonVariants({ variant: "secondary", size: "sm", touchTarget: true });
 
 const BREADCRUMB = [{ label: "Clientes", href: ROUTES.STAFF_CLIENTS }];
 
@@ -88,64 +86,6 @@ function nextBookingOf(bookings: ClientBooking[]): ClientBooking | null {
   );
 }
 
-/** Bookings arrive newest-first; the first one with a mark is the last attendance taken. */
-function lastAttendanceOf(bookings: ClientBooking[]): ClientBooking | null {
-  return bookings.find((booking) => booking.attendance !== null) ?? null;
-}
-
-/** Inline edit for the one field staff can correct here: the client's phone. */
-function EditPhoneForm({
-  initialPhone,
-  onSaved,
-  onCancel,
-}: {
-  initialPhone: string | null;
-  /** Rejects with the message to show when the server call fails. */
-  onSaved: (phone: string) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const inputId = useId();
-  const [raw, setRaw] = useState(initialPhone ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const { showSnackbar } = useSnackbar();
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    const phone = toE164Phone(raw);
-    if (!phone) {
-      setError(getPhoneErrorMessage(raw));
-      return;
-    }
-    setIsSaving(true);
-    setError(null);
-    try {
-      await onSaved(phone);
-      showSnackbar({ tone: "success", title: "Teléfono guardado" });
-    } catch {
-      showSnackbar({ tone: "danger", title: SAVE_PHONE_FAILED_MESSAGE });
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  return (
-    <form onSubmit={(event) => void handleSubmit(event)} className="flex max-w-xs flex-col gap-3">
-      {/* No autoFocus: on mobile it opens the keyboard immediately and the browser
-          force-scrolls the page to keep the field above it, throwing staff down the screen. */}
-      <PhoneInput id={inputId} value={raw} onChange={setRaw} error={error ?? undefined} />
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={isSaving}>
-          {isSaving ? "Guardando…" : "Guardar"}
-        </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={isSaving} onClick={onCancel}>
-          Cancelar
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 /** Placeholder shaped like the loaded page, instead of a blank screen. */
 function LoadingDetail() {
   return (
@@ -159,19 +99,12 @@ function LoadingDetail() {
 export function ClientDetailPanel({ clientId }: { clientId: string }) {
   const [client, setClient] = useState<ClientDetail | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
-  const [isEditingPhone, setIsEditingPhone] = useState(false);
   // How many turns the client has booked and not paid. Only a notice: if the lookup fails there is none.
   // Kept with the id it was asked for, so a different client never shows the previous one's number.
   const [owed, setOwed] = useState<{ clientId: string; summary: string | null } | null>(null);
   const owedSummaryText = owed?.clientId === clientId ? owed.summary : null;
   // Mobile only: the bookings and follow-up cards don't fit side by side, so one shows at a time.
   const [section, setSection] = useState<"follow" | "bookings">("follow");
-
-  async function savePhone(phone: string): Promise<void> {
-    const updated = await updateClientPhone(clientId, phone);
-    setClient(updated);
-    setIsEditingPhone(false);
-  }
 
   function fetchClient() {
     return getClient(clientId)
@@ -227,7 +160,6 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
 
   const fullName = `${client.name} ${client.lastName ?? ""}`.trim();
   const nextBooking = nextBookingOf(client.bookings);
-  const lastAttendance = lastAttendanceOf(client.bookings);
 
   return (
     <>
@@ -261,46 +193,22 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
               </a>
             </div>
 
-            <div className="p-4 sm:border-l sm:border-line sm:p-0 sm:pl-8">
-              {isEditingPhone ? (
-                <EditPhoneForm
-                  initialPhone={client.phone}
-                  onSaved={savePhone}
-                  onCancel={() => setIsEditingPhone(false)}
-                />
+            <div className="flex flex-col gap-1 p-4 sm:border-l sm:border-line sm:p-0 sm:pl-8">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">Teléfono</span>
+              {client.phone ? (
+                <a
+                  href={`tel:${client.phone}`}
+                  className="text-sm tabular-nums tracking-[0.02em] text-white hover:underline"
+                >
+                  {client.phone}
+                </a>
               ) : (
-                <div className="flex items-center justify-between gap-3 sm:items-start">
-                  <span className="flex flex-col gap-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
-                      Teléfono
-                    </span>
-                    {client.phone ? (
-                      <a
-                        href={`tel:${client.phone}`}
-                        className="text-sm tabular-nums tracking-[0.02em] text-white hover:underline"
-                      >
-                        {client.phone}
-                      </a>
-                    ) : (
-                      <span className="text-sm text-muted">Sin teléfono</span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingPhone(true)}
-                    className="h-11 shrink-0 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted underline underline-offset-2 hover:text-white sm:h-auto"
-                  >
-                    Editar
-                  </button>
-                </div>
+                <span className="text-sm text-muted">Sin teléfono</span>
               )}
             </div>
 
             <div className="p-4 sm:ml-auto sm:p-0">
-              <Link
-                href={`${ROUTES.STAFF_PAYMENTS}?clientId=${clientId}`}
-                className="text-sm underline underline-offset-2 hover:no-underline"
-              >
+              <Link href={`${ROUTES.STAFF_PAYMENTS}?clientId=${clientId}`} className={PAYMENTS_LINK_CLASS}>
                 Ver pagos →
               </Link>
             </div>
@@ -319,29 +227,11 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
             </div>
             <div className="border-b border-line/60 px-4 py-3.5 sm:border-0 sm:p-0">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted sm:text-xs sm:tracking-[0.05em]">
-                Última asistencia
-              </dt>
-              <dd className="mt-1 flex items-center gap-2 text-sm">
-                {lastAttendance?.attendance ? (
-                  <>
-                    <StatusBadge
-                      label={ATTENDANCE_LABEL[lastAttendance.attendance]}
-                      tone={ATTENDANCE_TONE[lastAttendance.attendance]}
-                    />
-                    <span className="text-muted">{formatClientDate(lastAttendance.startsAt)}</span>
-                  </>
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
-              </dd>
-            </div>
-            <div className="border-r border-b border-line/60 px-4 py-3.5 sm:border-0 sm:p-0">
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted sm:text-xs sm:tracking-[0.05em]">
                 Cliente desde
               </dt>
               <dd className="mt-1 text-sm">{formatClientDate(client.clientSince)}</dd>
             </div>
-            <div className="border-b border-line/60 px-4 py-3.5 sm:border-0 sm:p-0">
+            <div className="border-r border-line/60 px-4 py-3.5 sm:border-0 sm:p-0">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted sm:text-xs sm:tracking-[0.05em]">
                 Plan
               </dt>
@@ -363,7 +253,7 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
                 )}
               </dd>
             </div>
-            <div className="col-span-2 px-4 py-3.5 sm:col-span-1 sm:p-0">
+            <div className="px-4 py-3.5 sm:p-0">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted sm:text-xs sm:tracking-[0.05em]">
                 Edad
               </dt>
@@ -450,7 +340,8 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
             )}
           </Card>
 
-          <div className={cn(section === "follow" ? "block" : "hidden", "lg:block")}>
+          <div className={cn(section === "follow" ? "block" : "hidden", "space-y-6 lg:block")}>
+            <ClientPlanningCard clientId={clientId} clientName={fullName} />
             <ClientFollowupSection
               clientId={clientId}
               clientName={fullName}
