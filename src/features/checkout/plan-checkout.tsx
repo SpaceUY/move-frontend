@@ -38,13 +38,11 @@ async function loadPlan(planId: string): Promise<PlanDto | null | undefined> {
 }
 
 export async function PlanCheckout({ planId }: { planId: string }) {
-  // The transfer details depend on the plan's service, so the options wait for the plan only.
-  const planPromise = loadPlan(planId);
   const [plan, subscriptions, debits, offline] = await Promise.all([
-    planPromise,
+    loadPlan(planId),
     getSubscriptionsOrNull(),
     getAutoDebitsOrNull(),
-    planPromise.then((loaded) => (loaded ? getOfflineOptions(loaded.service) : null)),
+    getOfflineOptions(),
   ]);
 
   if (plan === undefined) {

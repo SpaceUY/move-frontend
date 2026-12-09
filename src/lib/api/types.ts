@@ -313,10 +313,8 @@ export interface SettingsValues extends OfflinePriceSettings {
   // A whole percentage: 10 means 10% off. Null while the discount is off or not set.
   offlineDiscountPercent: number | null;
   transferEnabled: boolean;
-  // Free text the client sees when choosing Transfer for Performance or Recovery; null while transfers are off or not set.
+  // Free text the client sees when choosing Transfer; null while transfers are off or not set.
   transferDetails: string | null;
-  // The same for Fisioterapia. Empty means Fisioterapia only accepts cash.
-  transferDetailsRehab: string | null;
 }
 
 // What GET /api/v1/staff/settings answers.

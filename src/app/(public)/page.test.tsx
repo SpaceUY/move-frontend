@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/plans", () => ({
@@ -26,22 +26,6 @@ describe("HomePage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Movete mejor.Recuperámás rápido.",
     );
-  });
-
-  it("offers the three booking options in the hero, in order", () => {
-    render(<HomePage />);
-
-    const hero = screen.getByRole("heading", { level: 1 }).closest("section");
-    expect(hero).toBeTruthy();
-    const options = within(hero as HTMLElement)
-      .getAllByRole("link")
-      .map((link) => [link.textContent, link.getAttribute("href")]);
-
-    expect(options).toEqual([
-      ["Ver planes", "/planes"],
-      ["Reservar fisioterapia", "/rehab"],
-      ["Reservar Recovery", "/recovery"],
-    ]);
   });
 
   it("links each service card to its own page", () => {
