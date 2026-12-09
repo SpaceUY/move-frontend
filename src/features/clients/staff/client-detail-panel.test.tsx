@@ -34,6 +34,14 @@ vi.mock("@/features/followup", () => ({
   ),
 }));
 
+vi.mock("@/features/planning/staff/client-planning-card", () => ({
+  ClientPlanningCard: ({ clientId, clientName }: { clientId: string; clientName: string }) => (
+    <div data-testid="client-planning">
+      {clientId} · {clientName}
+    </div>
+  ),
+}));
+
 const listOpenChargesMock = vi.mocked(listOpenOfflineCharges);
 const getClientMock = vi.mocked(getClient);
 const updateClientProfileMock = vi.mocked(updateClientProfile);
@@ -343,6 +351,37 @@ describe("ClientDetailPanel", () => {
 
     expect(bookings.getAttribute("aria-selected")).toBe("true");
     expect(follow.getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("shows the planning card above the follow-up, inside the Seguimiento tab on mobile", async () => {
+    getClientMock.mockResolvedValue({
+      id: "c1",
+      name: "Ana",
+      lastName: "Gomez",
+      email: "ana@move.uy",
+      phone: null,
+      birthDate: null,
+      age: null,
+      clientSince: "2026-01-01T00:00:00.000Z",
+      deactivation: null,
+      plan: null,
+      paymentStatus: null,
+      bookings: [],
+    });
+
+    renderWithSnackbar(<ClientDetailPanel clientId="c1" />);
+    const planning = await screen.findByTestId("client-planning");
+    const followup = screen.getByTestId("client-followup");
+
+    expect(planning.textContent).toBe("c1 · Ana Gomez");
+    expect(planning.compareDocumentPosition(followup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Both live in the container the "Seguimiento" tab shows; "Reservas" hides it (below lg).
+    const container = planning.closest(".lg\\:block") as HTMLElement;
+    expect(container.contains(followup)).toBe(true);
+    expect(container.className).not.toContain("hidden");
+    await userEvent.click(screen.getByRole("tab", { name: "Reservas" }));
+    expect(container.className).toContain("hidden");
   });
 
   it("surfaces an error instead of silently failing", async () => {

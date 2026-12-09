@@ -20,6 +20,7 @@ import { ROUTES } from "@/config/constants/routes.constants";
 import { ClientFollowupSection } from "@/features/followup";
 import { owedSummary, toCollectHref } from "@/features/payments/staff/offline-charge-labels";
 import { listOpenOfflineCharges } from "@/features/payments/staff/offline-charges-api";
+import { ClientPlanningCard } from "@/features/planning/staff/client-planning-card";
 import type {
   AttendanceStatus,
   ClientBooking,
@@ -339,7 +340,8 @@ export function ClientDetailPanel({ clientId }: { clientId: string }) {
             )}
           </Card>
 
-          <div className={cn(section === "follow" ? "block" : "hidden", "lg:block")}>
+          <div className={cn(section === "follow" ? "block" : "hidden", "space-y-6 lg:block")}>
+            <ClientPlanningCard clientId={clientId} clientName={fullName} />
             <ClientFollowupSection
               clientId={clientId}
               clientName={fullName}
